@@ -1,0 +1,69 @@
+import sys
+import time
+import socket
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+COMMON_PORTS = {
+    21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS",
+    80: "HTTP", 110: "POP3", 143: "IMAP", 443: "HTTPS", 445: "SMB",
+    1433: "MSSQL", 3306: "MySQL", 3389: "RDP", 8080: "HTTP-ALT"
+}
+
+def scan_single_port(ip, port):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(1.0)
+            result = s.connect_ex((ip, port))
+            if result == 0:
+                return port, "Open"
+            else:
+                return port, "Closed"
+    except Exception:
+        return port, "Closed"
+
+def run_network_scanner():
+    target = input("\nEnter Target IP Address: ").strip()
+    if not target:
+        print("Invalid IP Address.")
+        return
+
+    print(f"\nScanning Target: {target}")
+    print("-" * 55)
+    print(f"{'PORT':<10} {'SERVICE':<15} {'STATUS':<15}")
+    print("-" * 55)
+
+    ports_to_scan = sorted(list(COMMON_PORTS.keys()))
+    start_time = time.time()
+
+    with ThreadPoolExecutor(max_workers=50) as executor:
+        futures = [executor.submit(scan_single_port, target, port) for port in ports_to_scan]
+        for future in as_completed(futures):
+            port, status = future.result()
+            service = COMMON_PORTS.get(port, "Unknown")
+            print(f"{port:<10} {service:<15} {status:<15}")
+
+    end_time = time.time()
+    total_time = end_time - start_time
+    print("-" * 55)
+    print(f"Scan Completed In: {total_time:.2f} seconds")
+    print("-" * 55)
+
+def main():
+    while True:
+        print("\n=== NETWORK SCANNER ===")
+        print("1) Scan IP Address")
+        print("2) Exit")
+        
+        choice = input("\nChoose an option [1-2]: ").strip()
+        
+        if choice == "1":
+            run_network_scanner()
+            input("\nPress Enter to continue...")
+        elif choice == "2":
+            print("Exiting...")
+            sys.exit(0)
+        else:
+            print("Invalid choice. Try again.")
+
+if __name__ == "__main__":
+    main()
